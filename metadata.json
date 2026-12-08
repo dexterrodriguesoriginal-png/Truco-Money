@@ -1,0 +1,6 @@
+{
+  "name": "Truco Money",
+  "description": "Jogo social de Truco 3D em primeira pessoa com partidas online, avatares personalizáveis e boteco brasileiro imersivo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

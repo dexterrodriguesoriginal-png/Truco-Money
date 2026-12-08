@@ -1,0 +1,246 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 1. UserProfile Validation Blueprint
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 40 &&
+             data.skinTone is string && data.skinTone.size() >= 1 && data.skinTone.size() <= 20 &&
+             data.faceShape is string && data.faceShape.size() >= 1 && data.faceShape.size() <= 30 &&
+             data.hairStyle is string && data.hairStyle.size() >= 1 && data.hairStyle.size() <= 30 &&
+             data.hairColor is string && data.hairColor.size() >= 1 && data.hairColor.size() <= 20 &&
+             data.beardStyle is string && data.beardStyle.size() >= 1 && data.beardStyle.size() <= 30 &&
+             data.bodyBuild is string && data.bodyBuild.size() >= 1 && data.bodyBuild.size() <= 30 &&
+             data.outfitStyle is string && data.outfitStyle.size() >= 1 && data.outfitStyle.size() <= 30 &&
+             data.outfitColor is string && data.outfitColor.size() >= 1 && data.outfitColor.size() <= 20 &&
+             data.accessory is string && data.accessory.size() >= 1 && data.accessory.size() <= 30 &&
+             data.expressionStyle is string && data.expressionStyle.size() >= 1 && data.expressionStyle.size() <= 30 &&
+             data.deckTheme is string && data.deckTheme.size() >= 1 && data.deckTheme.size() <= 30 &&
+             data.tableTheme is string && data.tableTheme.size() >= 1 && data.tableTheme.size() <= 30 &&
+             data.cameraSensitivityPercent is int && data.cameraSensitivityPercent >= 20 && data.cameraSensitivityPercent <= 200 &&
+             data.demoCoins is int && data.demoCoins >= 0 && data.demoCoins <= 1000000 &&
+             data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 100000 &&
+             data.matchesWon is int && data.matchesWon >= 0 && data.matchesWon <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 2. MatchHistoryRecord Validation Blueprint
+    function isValidMatchHistory(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.variant is string && (data.variant == 'PAULISTA' || data.variant == 'MINEIRO') &&
+             data.mode is string && (data.mode == 'SOLO_1V1' || data.mode == 'DUO_2V2' || data.mode == 'TRIO_3V3') &&
+             data.environmentId is string && data.environmentId.size() >= 1 && data.environmentId.size() <= 40 &&
+             data.roomCode is string && data.roomCode.size() >= 1 && data.roomCode.size() <= 20 &&
+             data.teamAName is string && data.teamAName.size() >= 1 && data.teamAName.size() <= 40 &&
+             data.teamBName is string && data.teamBName.size() >= 1 && data.teamBName.size() <= 40 &&
+             data.teamAScore is int && data.teamAScore >= 0 && data.teamAScore <= 24 &&
+             data.teamBScore is int && data.teamBScore >= 0 && data.teamBScore <= 24 &&
+             data.winnerTeam is string && (data.winnerTeam == 'TEAM_A' || data.winnerTeam == 'TEAM_B') &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 3. ModerationLog Validation Blueprint
+    function isValidModerationLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.targetPlayerId is string && data.targetPlayerId.size() >= 1 && data.targetPlayerId.size() <= 64 &&
+             data.targetPlayerName is string && data.targetPlayerName.size() >= 1 && data.targetPlayerName.size() <= 40 &&
+             data.actionType is string && (data.actionType == 'BLOCK' || data.actionType == 'REPORT') &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 4. TrucoRoom Validation Blueprint
+    function isValidTrucoRoom(data) {
+      return data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 2 && data.hostName.size() <= 40 &&
+             data.roomCode is string && data.roomCode.size() >= 4 && data.roomCode.size() <= 16 &&
+             data.mode is string && (data.mode == 'SOLO_1V1' || data.mode == 'DUO_2V2' || data.mode == 'TRIO_3V3') &&
+             data.variant is string && (data.variant == 'PAULISTA' || data.variant == 'MINEIRO') &&
+             data.visibility is string && (data.visibility == 'PUBLIC' || data.visibility == 'PRIVATE') &&
+             data.status is string && (data.status == 'WAITING' || data.status == 'IN_PROGRESS' || data.status == 'FINISHED') &&
+             data.environmentId is string && data.environmentId.size() >= 1 && data.environmentId.size() <= 40 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 6 && data.memberUids[0] is string &&
+             data.seatNames is list && data.seatNames.size() >= 1 && data.seatNames.size() <= 6 && data.seatNames[0] is string &&
+             data.teamAScore is int && data.teamAScore >= 0 && data.teamAScore <= 24 &&
+             data.teamBScore is int && data.teamBScore >= 0 && data.teamBScore <= 24 &&
+             data.currentStakes is int && data.currentStakes >= 1 && data.currentStakes <= 12 &&
+             data.turnSeatIndex is int && data.turnSeatIndex >= 0 && data.turnSeatIndex <= 5 &&
+             data.statePayload is string && data.statePayload.size() <= 1500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'skinTone', 'faceShape', 'hairStyle', 'hairColor',
+                         'beardStyle', 'bodyBuild', 'outfitStyle', 'outfitColor', 'accessory',
+                         'expressionStyle', 'deckTheme', 'tableTheme', 'cameraSensitivityPercent',
+                         'demoCoins', 'matchesPlayed', 'matchesWon', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'skinTone', 'faceShape', 'hairStyle', 'hairColor',
+                         'beardStyle', 'bodyBuild', 'outfitStyle', 'outfitColor', 'accessory',
+                         'expressionStyle', 'deckTheme', 'tableTheme', 'cameraSensitivityPercent',
+                         'demoCoins', 'matchesPlayed', 'matchesWon', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'skinTone', 'faceShape', 'hairStyle', 'hairColor',
+                         'beardStyle', 'bodyBuild', 'outfitStyle', 'outfitColor', 'accessory',
+                         'expressionStyle', 'deckTheme', 'tableTheme', 'cameraSensitivityPercent',
+                         'demoCoins', 'matchesPlayed', 'matchesWon', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Subcollection: /users/{userId}/match_history/{matchId}
+      match /match_history/{matchId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(matchId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(matchId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'variant', 'mode', 'environmentId', 'roomCode',
+                           'teamAName', 'teamBName', 'teamAScore', 'teamBScore',
+                           'winnerTeam', 'summary', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'variant', 'mode', 'environmentId', 'roomCode',
+                           'teamAName', 'teamBName', 'teamAScore', 'teamBScore',
+                           'winnerTeam', 'summary', 'createdAt'
+                         ]) &&
+                         isValidMatchHistory(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(matchId);
+      }
+
+      // Subcollection: /users/{userId}/moderation_logs/{logId}
+      match /moderation_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'targetPlayerId', 'targetPlayerName', 'actionType', 'reason', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'targetPlayerId', 'targetPlayerName', 'actionType', 'reason', 'createdAt'
+                         ]) &&
+                         isValidModerationLog(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+      }
+    }
+
+    // Collection: /truco_rooms/{roomId}
+    match /truco_rooms/{roomId} {
+      allow get: if isSignedIn() &&
+                    isValidId(roomId) &&
+                    (request.auth.uid in existing().memberUids || existing().status == 'WAITING');
+
+      allow list: if isSignedIn() &&
+                     request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       incoming().hostId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().status == 'WAITING' &&
+                       incoming().keys().hasAll([
+                         'hostId', 'hostName', 'roomCode', 'mode', 'variant', 'visibility', 'status',
+                         'environmentId', 'memberUids', 'seatNames', 'teamAScore', 'teamBScore',
+                         'currentStakes', 'turnSeatIndex', 'statePayload', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'hostId', 'hostName', 'roomCode', 'mode', 'variant', 'visibility', 'status',
+                         'environmentId', 'memberUids', 'seatNames', 'teamAScore', 'teamBScore',
+                         'currentStakes', 'turnSeatIndex', 'statePayload', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTrucoRoom(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidTrucoRoom(incoming()) &&
+                       existing().status != 'FINISHED' &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().hostName == existing().hostName &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().mode == existing().mode &&
+                       incoming().variant == existing().variant &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().environmentId == existing().environmentId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Join Room while WAITING
+                         (
+                           existing().status == 'WAITING' &&
+                           request.auth.uid in incoming().memberUids &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'memberUids', 'seatNames', 'status', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 2: Gameplay Move / Turn Update by an active member
+                         (
+                           request.auth.uid in existing().memberUids &&
+                           incoming().memberUids == existing().memberUids &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'teamAScore', 'teamBScore', 'currentStakes',
+                             'turnSeatIndex', 'statePayload', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       existing().hostId == request.auth.uid;
+    }
+  }
+}

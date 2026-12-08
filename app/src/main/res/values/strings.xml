@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Truco Money</string>
+    <string name="camera_drag_hint">Arraste para os lados para olhar ao redor da mesa</string>
+    <string name="btn_play_card">JOGAR CARTA</string>
+    <string name="btn_call_truco">PEDIR TRUCO</string>
+    <string name="btn_accept_truco">ACEITAR</string>
+    <string name="btn_run_truco">CORRER</string>
+    <string name="btn_sign_in_google">Entrar com o Google</string>
+    <string name="mic_permission_rationale">O microfone é desligado por padrão. Ative apenas se quiser conversar por voz na mesa e sincronizar a boca do seu avatar 3D. Nenhuma conversa é gravada.</string>
+    <string name="demo_coins_disclaimer">Fichas de Demonstração (Protótipo): Não possuem valor real, não podem ser compradas com dinheiro, transferidas, apostadas por valor financeiro ou resgatadas.</string>
+</resources>
